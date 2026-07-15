@@ -4,8 +4,11 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 from mmcv.cnn import build_conv_layer
-from mmdet3d.models import build_neck
-from mmdet.models import build_backbone
+# from mmdet3d.models import build_neck
+from mmengine.registry import build_from_cfg
+from mmdet.registry import MODELS
+# from mmdet.models import build_backbone
+from mmdet3d.models.necks import SECONDFPN
 from mmdet.models.backbones.resnet import BasicBlock
 from torch import nn
 
@@ -291,8 +294,12 @@ class LSSFPN(nn.Module):
         self.register_buffer('frustum', self.create_frustum())
         self.height_channels, _, _, _ = self.frustum.shape
 
-        self.img_backbone = build_backbone(img_backbone_conf)
-        self.img_neck = build_neck(img_neck_conf)
+        # self.img_backbone = build_backbone(img_backbone_conf)
+        self.img_backbone = build_from_cfg(img_backbone_conf, MODELS)
+        # self.img_neck = build_neck(img_neck_conf)
+        # 使用拷贝而不是原地修改配置字典
+        neck_kwargs = {k: v for k, v in img_neck_conf.items() if k != 'type'}
+        self.img_neck = SECONDFPN(**neck_kwargs)
         self.height_net = self._configure_height_net(height_net_conf)
 
         self.img_neck.init_weights()

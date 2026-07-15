@@ -2,12 +2,13 @@ import os
 import math
 import json
 import mmcv
+import mmengine
 
 import numpy as np
 from pyquaternion import Quaternion
 from tqdm import tqdm
 
-from scripts.vis_utils import *
+from scripts.data_converter.visual_utils import *
 
 name2nuscenceclass = {
     "car": "vehicle.car",
@@ -102,7 +103,7 @@ def get_denorm(rotation_matrix, translation):
     return denorm
 
 def generate_info_dair(dair_root, split):    
-    infos = mmcv.load("data/single-infrastructure-split-data.json")
+    infos = mmengine.load("data/single-infrastructure-side/split.json")
     split_list = infos[split]
     infos = list()
     for sample_id in tqdm(split_list):
@@ -183,12 +184,12 @@ def generate_info_dair(dair_root, split):
     return infos
 
 def main():
-    dair_root = "data/dair-v2x-i"
+    dair_root = "data/single-infrastructure-side"
     train_infos = generate_info_dair(dair_root, split='train')
     val_infos = generate_info_dair(dair_root, split='val')
     
-    mmcv.dump(train_infos, './data/dair-v2x-i/dair_12hz_infos_train.pkl')
-    mmcv.dump(val_infos, './data/dair-v2x-i/dair_12hz_infos_val.pkl')
+    mmengine.dump(train_infos, './data/dair-v2x-i/dair_12hz_infos_train.pkl')
+    mmengine.dump(val_infos, './data/dair-v2x-i/dair_12hz_infos_val.pkl')
 
 if __name__ == '__main__':
     main()

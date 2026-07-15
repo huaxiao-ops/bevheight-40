@@ -73,8 +73,99 @@ line by a margin of 4.85% and 4.43% on **DAIR-V2X-I** and **Rope3D** benchmarks 
 
 # Getting Started
 
-- [Installation](docs/install.md)
+- [Installation](#installation)
+- [Docker](#docker)
+- [升级指南](docs/upgrade_to_40_series.md)
 - [Prepare Dataset](docs/prepare_dataset.md)
+
+# Installation
+
+## Conda 虚拟环境安装
+
+此版本已升级以支持 RTX 40 系列显卡 (CUDA 11.8 + PyTorch 2.0.0)。
+
+### 第一步：创建并激活 Python 3.8 虚拟环境
+```bash
+conda create -n bevheight python=3.8 -y
+conda activate bevheight
+```
+
+### 第二步：安装 PyTorch 2.0.0 (CUDA 11.8)
+```bash
+pip install torch==2.0.0+cu118 torchvision==0.15.0+cu118 torchaudio==2.0.0+cu118 -f https://download.pytorch.org/whl/cu118/torch_stable.html
+```
+
+### 第三步：安装 mmcv 和 mmdet
+```bash
+# 确保 pip <= 24.0（重要！）
+pip install "pip<=24.0" -i https://pypi.tuna.tsinghua.edu.cn/simple
+
+pip install mmcv==2.0.1 -f https://download.openmmlab.com/mmcv/dist/cu118/torch2.0/index.html -i https://pypi.tuna.tsinghua.edu.cn/simple
+pip install mmdet==3.0.0 -i https://pypi.tuna.tsinghua.edu.cn/simple
+```
+
+### 第四步：安装 mmdetection3d 和 pypcd
+```bash
+# 下载 mmdetection3d v1.2.0
+wget https://github.com/open-mmlab/mmdetection3d/archive/refs/tags/v1.2.0.zip -O mmdetection3d-1.2.0.zip
+unzip mmdetection3d-1.2.0.zip
+cd mmdetection3d-1.2.0
+pip install -v -e . -i https://pypi.tuna.tsinghua.edu.cn/simple
+cd ..
+
+# 下载并安装 pypcd
+wget https://github.com/klintan/pypcd/archive/master.zip -O pypcd-master.zip
+unzip pypcd-master.zip
+cd pypcd-master
+python setup.py install
+cd ..
+```
+
+### 第五步：安装其他依赖（注意版本）
+```bash
+# 安装特定版本的包
+pip install matplotlib==3.5.3 --no-deps -i https://pypi.tuna.tsinghua.edu.cn/simple
+pip install llvmlite==0.31.0 nuscenes-devkit==1.1.9 pandas==1.3.5 scikit-image==0.19.3 torchmetrics==0.6.0 trimesh==3.9.3 -i https://pypi.tuna.tsinghua.edu.cn/simple
+pip install "Pillow<10.0.0" -i https://pypi.tuna.tsinghua.edu.cn/simple
+
+# 安装 PyTorch Lightning
+pip install pytorch-lightning==1.5.10 -i https://pypi.tuna.tsinghua.edu.cn/simple
+
+# 安装剩余依赖
+pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+```
+
+### 第六步：安装 BEVHeight
+```bash
+python setup.py develop
+```
+
+# Docker
+
+## Docker 镜像构建
+
+**注意**: GitHub 不推荐上传大的压缩包文件。构建 Docker 镜像时需要以下两个压缩包，请自行下载：
+
+1. `mmdetection3d-1.2.0.zip` - 从 https://github.com/open-mmlab/mmdetection3d/archive/refs/tags/v1.2.0.zip 下载
+2. `pypcd-master.zip` - 从 https://github.com/klintan/pypcd/archive/master.zip 下载
+
+将这两个 zip 文件放到项目根目录后，执行：
+
+```bash
+docker build -t bevheight:latest .
+```
+
+或者，你也可以修改 Dockerfile，让构建过程中自动下载这些压缩包。
+
+## 使用 Docker 镜像
+
+```bash
+docker run --gpus all -it --rm -v /path/to/your/data:/workspace/BEVHeight/data bevheight:latest
+```
+
+---
+
+# 使用说明
 
 Train BEVHeight with 8 GPUs
 ```

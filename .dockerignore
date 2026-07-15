@@ -1,0 +1,26 @@
+# 排除 Python 缓存和构建产物
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+build/
+dist/
+*.egg-info/
+
+# 排除版本控制和 IDE 配置
+.git/
+.gitignore
+.vscode/
+.idea/
+
+# 排除日志和数据备份
+*.log
+*.tmp
+*.zip
+# 如果有 checkpoints 目录，也建议排除
+checkpoints/
+
+# 排除本地可能存在的挂载数据目录（按需调整）
+# data/
+!mmdetection3d-1.2.0.zip
+!pypcd-master.zip

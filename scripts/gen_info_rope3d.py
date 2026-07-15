@@ -5,6 +5,7 @@ import random
 import cv2
 
 import mmcv
+import mmengine
 import numpy as np
 from pyquaternion import Quaternion
 from tqdm import tqdm
@@ -220,8 +221,8 @@ def main():
     random.shuffle(total_infos)
     train_infos = total_infos[:int(0.7 * len(total_infos))]
     val_infos = total_infos[int(0.7 * len(total_infos)):]
-    mmcv.dump(train_infos, './data/rope3d/rope3d_12hz_infos_hom_train.pkl')
-    mmcv.dump(val_infos, './data/rope3d/rope3d_12hz_infos_hom_val.pkl')
+    mmengine.dump(train_infos, './data/rope3d/rope3d_12hz_infos_hom_train.pkl')
+    mmengine.dump(val_infos, './data/rope3d/rope3d_12hz_infos_hom_val.pkl')
 
 if __name__ == '__main__':
     main()

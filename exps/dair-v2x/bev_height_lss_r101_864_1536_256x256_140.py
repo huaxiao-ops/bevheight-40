@@ -3,6 +3,7 @@ from argparse import ArgumentParser, Namespace
 
 import os
 import mmcv
+import mmengine
 import pytorch_lightning as pl
 import torch
 import torch.nn.parallel
@@ -196,7 +197,7 @@ class BEVHeightLightningModel(LightningModule):
         self.backbone_conf = backbone_conf
         self.head_conf = head_conf
         self.ida_aug_conf = ida_aug_conf
-        mmcv.mkdir_or_exist(default_root_dir)
+        mmengine.mkdir_or_exist(default_root_dir)
         self.default_root_dir = default_root_dir
         self.evaluator = RoadSideEvaluator(class_names=self.class_names,
                                            current_classes=["Car", "Pedestrian", "Cyclist"],
@@ -293,13 +294,17 @@ class BEVHeightLightningModel(LightningModule):
             self.evaluator.evaluate(all_pred_results, all_img_metas)
 
     def configure_optimizers(self):
-        lr = self.basic_lr_per_img * \
-            self.batch_size_per_device * self.gpus
-        optimizer = torch.optim.AdamW(self.model.parameters(),
-                                      lr=lr,
-                                      weight_decay=1e-7)
-        scheduler = MultiStepLR(optimizer, [19, 23])
-        return [[optimizer], [scheduler]]
+        lr = self.basic_lr_per_img * self.batch_size_per_device * self.gpus
+        optimizer = torch.optim.AdamW(self.parameters(), lr=lr, weight_decay=1e-7)
+        scheduler = MultiStepLR(optimizer, milestones=[19, 23], gamma=0.1)
+        return {
+            'optimizer': optimizer,
+            'lr_scheduler': {
+                'scheduler': scheduler,
+                'interval': 'epoch',
+                'frequency': 1
+            }
+        }
 
     def train_dataloader(self):
         train_dataset = NuscMVDetDataset(

@@ -2,6 +2,12 @@ from torch import nn
 
 from layers.backbones.lss_fpn import LSSFPN
 from layers.heads.bev_height_head import BEVHeightHead
+from mmdet.models.losses import GaussianFocalLoss   
+from mmdet.models.losses import  L1Loss     
+from mmengine.registry import MODELS
+
+MODELS.register_module(module=GaussianFocalLoss)      
+MODELS.register_module(module=L1Loss)
 
 __all__ = ['BEVHeight']
 
