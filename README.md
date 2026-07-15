@@ -159,22 +159,65 @@ docker build -t bevheight:latest .
 
 ## 使用 Docker 镜像
 
+### 启动容器
+
 ```bash
-docker run --gpus all -it --rm -v /path/to/your/data:/workspace/BEVHeight/data bevheight:latest
+docker run --gpus all -it --rm --ipc=host -v /path/to/your/data:/workspace/BEVHeight/data bevheight:latest
+```
+
+### 完整工作流示例（双 4090 服务器训练 DAIR 数据集）
+
+```bash
+# 1. 启动容器
+docker run --gpus all -it --rm --ipc=host -v /mnt/program/workspace/DAIR-V2X-I:/workspace/BEVHeight/data bevheight:latest /bin/bash
+
+# 2. 数据转换：DAIR 转 KITTI 格式
+python scripts/data_converter/dair2kitti.py --source-root data/single-infrastructure-side --target-root data/dair-v2x-i-kitti
+
+# 3. 数据可视化（可选）
+python scripts/data_converter/visual_tools.py --data_root data/dair-v2x-i-kitti --demo_dir data/demo
+
+# 4. 生成数据信息文件
+python scripts/gen_info_dair.py
+
+# 5. 训练（双 4090，batch size 6，20 epoch）
+python exps/dair-v2x/bev_height_lss_r50_864_1536_128x128_102.py --amp_backend native -b 6 --gpus 2 --max_epochs 20
+
+# 6. 评估（使用训练好的 checkpoint）
+python exps/dair-v2x/bev_height_lss_r50_864_1536_128x128_102.py --amp_backend native -b 6 --gpus 2 -e --ckpt_path ./outputs/bev_height_lss_r50_864_1536_128x128/checkpoints/
 ```
 
 ---
 
 # 使用说明
 
-Train BEVHeight with 8 GPUs
-```
+## 基础命令
+
+### 训练
+```bash
+# 8 GPU 训练
 python [EXP_PATH] --amp_backend native -b 8 --gpus 8
+
+# 2 GPU 训练（双 4090）
+python [EXP_PATH] --amp_backend native -b 6 --gpus 2 --max_epochs 20
 ```
-Eval BEVHeight with 8 GPUs
-```
+
+### 评估
+```bash
+# 8 GPU 评估
 python [EXP_PATH] --ckpt_path [CKPT_PATH] -e -b 8 --gpus 8
+
+# 2 GPU 评估
+python [EXP_PATH] --amp_backend native -b 6 --gpus 2 -e --ckpt_path ./outputs/[EXP_NAME]/checkpoints/
 ```
+
+### 常用参数说明
+- `--amp_backend native`: 使用 PyTorch 原生 AMP 混合精度训练
+- `-b, --batch_size`: 训练的 batch size（注意：这里通常是指总的 batch size）
+- `--gpus`: 使用的 GPU 数量
+- `--max_epochs`: 最大训练轮数
+- `-e, --evaluate`: 评估模式
+- `--ckpt_path`: 检查点路径，用于评估或继续训练
 # Experimental Results
 
 
