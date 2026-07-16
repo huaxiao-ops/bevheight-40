@@ -1,6 +1,7 @@
 <p align="center">
 
   <h1 align="center">BEVHeight: A Robust Framework for Vision-based Roadside 3D Object Detection</h1>
+  <h3 align="center">纯 CPU 推理版本 (RTX40 系列适配)</h3>
   <p align="center">
     <a href="https://scholar.google.com/citations?user=EUnI2nMAAAAJ&hl=zh-CN"><strong>Lei Yang</strong></a>
     ·

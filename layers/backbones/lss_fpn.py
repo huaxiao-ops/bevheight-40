@@ -475,9 +475,11 @@ class LSSFPN(nn.Module):
         img_feat_with_height = img_feat_with_height.permute(0, 1, 3, 4, 5, 2)
         geom_xyz = ((geom_xyz - (self.voxel_coord - self.voxel_size / 2.0)) /
                     self.voxel_size).int()
-        
+
+        # 使用与输入相同的设备
+        voxel_num_device = self.voxel_num.to(geom_xyz.device)
         feature_map = voxel_pooling(geom_xyz, img_feat_with_height.contiguous(),
-                                   self.voxel_num.cuda())
+                                   voxel_num_device)
         
         if is_return_height:
             return feature_map.contiguous(), height
