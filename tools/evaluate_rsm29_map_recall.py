@@ -257,8 +257,8 @@ def write_outputs(metrics, out_dir):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--data_root", default="data/rsm_20260611_29")
-    parser.add_argument("--ckpt", default="outputs/bev_height_rsm_29_train/checkpoints/last.ckpt")
+    parser.add_argument("--data_root", default="data/rsm_29")
+    parser.add_argument("--ckpt", default="data/checkpoints/last.ckpt")
     parser.add_argument("--exp", default="exps/custom/bev_height_rsm_29_train.py")
     parser.add_argument("--split", choices=("train", "val"), default="train")
     parser.add_argument("--out_dir", default="outputs/bev_height_rsm_29_eval_train_final")

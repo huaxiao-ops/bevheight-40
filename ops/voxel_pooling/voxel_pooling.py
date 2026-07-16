@@ -1,72 +1,43 @@
 # Copyright (c) Megvii Inc. All rights reserved.
 import torch
-from torch.autograd import Function
-
-from . import voxel_pooling_ext
 
 
-class VoxelPooling(Function):
-    @staticmethod
-    def forward(ctx, geom_xyz: torch.Tensor, input_features: torch.Tensor,
-                voxel_num: torch.Tensor) -> torch.Tensor:
-        """Forward function for `voxel pooling.
+def voxel_pooling_cpu_forward(geom_xyz, input_features, voxel_num):
+    """
+    CPU 版本的 voxel pooling forward 实现
+    Args:
+        geom_xyz (Tensor): [B, N, 3], voxel 坐标 (x, y, z)
+        input_features (Tensor): [B, N, C], 每个点的特征
+        voxel_num (Tensor): [3], voxel 数量 (x, y, z)
+    Returns:
+        output_features: [B, C, H, W], BEV 特征图
+    """
+    geom_xyz = geom_xyz.reshape(geom_xyz.shape[0], -1, geom_xyz.shape[-1])
+    input_features = input_features.reshape(
+        geom_xyz.shape[0], -1, input_features.shape[-1]
+    )
 
-        Args:
-            geom_xyz (Tensor): xyz coord for each voxel with the shape
-                of [B, N, 3].
-            input_features (Tensor): feature for each voxel with the
-                shape of [B, N, C].
-            voxel_num (Tensor): Number of voxels for each dim with the
-                shape of [3].
+    batch_size = input_features.shape[0]
+    num_points = input_features.shape[1]
+    num_channels = input_features.shape[2]
 
-        Returns:
-            Tensor: (B, C, H, W) bev feature map.
-        """
-        assert geom_xyz.is_contiguous()
-        assert input_features.is_contiguous()
-        # no gradient for input_features and geom_feats
-        ctx.mark_non_differentiable(geom_xyz)
-        grad_input_features = torch.zeros_like(input_features)
-        geom_xyz = geom_xyz.reshape(geom_xyz.shape[0], -1, geom_xyz.shape[-1])
-        input_features = input_features.reshape(
-            (geom_xyz.shape[0], -1, input_features.shape[-1]))
-        assert geom_xyz.shape[1] == input_features.shape[1]
-        batch_size = input_features.shape[0]
-        num_points = input_features.shape[1]
-        num_channels = input_features.shape[2]
-        output_features = input_features.new_zeros(batch_size, voxel_num[1],
-                                                   voxel_num[0], num_channels)
-        # Save the position of bev_feature_map for each input point.
-        pos_memo = geom_xyz.new_ones(batch_size, num_points, 3) * -1
-        voxel_pooling_ext.voxel_pooling_forward_wrapper(
-            batch_size,
-            num_points,
-            num_channels,
-            voxel_num[0],
-            voxel_num[1],
-            voxel_num[2],
-            geom_xyz,
-            input_features,
-            output_features,
-            pos_memo,
-        )
-        # save grad_input_features and pos_memo for backward
-        ctx.save_for_backward(grad_input_features, pos_memo)
-        return output_features.permute(0, 3, 1, 2)
+    output_features = input_features.new_zeros(
+        batch_size, voxel_num[1], voxel_num[0], num_channels
+    )
 
-    @staticmethod
-    def backward(ctx, grad_output_features):
-        (grad_input_features, pos_memo) = ctx.saved_tensors
-        kept = (pos_memo != -1)[..., 0]
-        grad_input_features_shape = grad_input_features.shape
-        grad_input_features = grad_input_features.reshape(
-            grad_input_features.shape[0], -1, grad_input_features.shape[-1])
-        grad_input_features[kept] = grad_output_features[
-            pos_memo[kept][..., 0].long(), :, pos_memo[kept][..., 1].long(),
-            pos_memo[kept][..., 2].long()]
-        grad_input_features = grad_input_features.reshape(
-            grad_input_features_shape)
-        return None, grad_input_features, None
+    # 逐批次处理（简单实现，推理够用）
+    for b in range(batch_size):
+        for i in range(num_points):
+            x = geom_xyz[b, i, 0].item()
+            y = geom_xyz[b, i, 1].item()
+            z = geom_xyz[b, i, 2].item()
+
+            if 0 <= x < voxel_num[0] and 0 <= y < voxel_num[1] and 0 <= z < voxel_num[2]:
+                output_features[b, y, x] += input_features[b, i]
+
+    return output_features.permute(0, 3, 1, 2)
 
 
-voxel_pooling = VoxelPooling.apply
+def voxel_pooling(geom_xyz, input_features, voxel_num):
+    """统一的 voxel pooling 入口（CPU 专用）"""
+    return voxel_pooling_cpu_forward(geom_xyz, input_features, voxel_num)

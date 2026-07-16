@@ -221,28 +221,28 @@ class BEVHeightLightningModel(LightningModule):
 
     def training_step(self, batch):
         (sweep_imgs, mats, _, _, gt_boxes, gt_labels) = batch
-        if torch.cuda.is_available():
-            for key, value in mats.items():
-                mats[key] = value.cuda()
-            sweep_imgs = sweep_imgs.cuda()
-            gt_boxes = [gt_box.cuda() for gt_box in gt_boxes]
-            gt_labels = [gt_label.cuda() for gt_label in gt_labels]
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        for key, value in mats.items():
+            mats[key] = value.to(device)
+        sweep_imgs = sweep_imgs.to(device)
+        gt_boxes = [gt_box.to(device) for gt_box in gt_boxes]
+        gt_labels = [gt_label.to(device) for gt_label in gt_labels]
         preds = self(sweep_imgs, mats)
         if isinstance(self.model, torch.nn.parallel.DistributedDataParallel):
             targets = self.model.module.get_targets(gt_boxes, gt_labels)
             detection_loss = self.model.module.loss(targets, preds)
         else:
             targets = self.model.get_targets(gt_boxes, gt_labels)
-            detection_loss = self.model.loss(targets, preds)  
+            detection_loss = self.model.loss(targets, preds)
         self.log('detection_loss', detection_loss)
         return detection_loss
 
     def eval_step(self, batch, batch_idx, prefix: str):
         (sweep_imgs, mats, _, img_metas, _, _) = batch
-        if torch.cuda.is_available():
-            for key, value in mats.items():
-                mats[key] = value.cuda()
-            sweep_imgs = sweep_imgs.cuda()
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        for key, value in mats.items():
+            mats[key] = value.to(device)
+        sweep_imgs = sweep_imgs.to(device)
         preds = self.model(sweep_imgs, mats)
         if isinstance(self.model, torch.nn.parallel.DistributedDataParallel):
             results = self.model.module.get_bboxes(preds, img_metas)
